@@ -1,0 +1,39 @@
+{
+  "sampleStocks": [
+    {
+      "symbol": "RELIANCE",
+      "name": "Reliance Industries",
+      "currentPrice": 2450.5,
+      "support": 2380.0,
+      "resistance": 2520.0
+    },
+    {
+      "symbol": "TCS",
+      "name": "Tata Consultancy Services",
+      "currentPrice": 3650.75,
+      "support": 3580.0,
+      "resistance": 3750.0
+    },
+    {
+      "symbol": "INFY",
+      "name": "Infosys",
+      "currentPrice": 1540.25,
+      "support": 1485.0,
+      "resistance": 1595.0
+    },
+    {
+      "symbol": "HDFCBANK",
+      "name": "HDFC Bank",
+      "currentPrice": 1650.8,
+      "support": 1590.0,
+      "resistance": 1710.0
+    },
+    {
+      "symbol": "ICICIBANK",
+      "name": "ICICI Bank",
+      "currentPrice": 1085.4,
+      "support": 1045.0,
+      "resistance": 1125.0
+    }
+  ]
+}

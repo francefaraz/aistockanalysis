@@ -1,0 +1,91 @@
+{
+  "candlestickPatterns": [
+    {
+      "name": "Bullish Hammer",
+      "type": "reversal",
+      "signal": "BUY",
+      "rules": {
+        "bodyPosition": "upper",
+        "wickRatio": "lowerWick > 2x body",
+        "trend": "downtrend"
+      },
+      "confidence": 85
+    },
+    {
+      "name": "Bearish Shooting Star",
+      "type": "reversal",
+      "signal": "SELL",
+      "rules": {
+        "bodyPosition": "lower",
+        "wickRatio": "upperWick > 2x body",
+        "trend": "uptrend"
+      },
+      "confidence": 82
+    },
+    {
+      "name": "Doji",
+      "type": "indecision",
+      "signal": "WAIT",
+      "rules": {
+        "bodySize": "very small",
+        "wickRatio": "equal wicks",
+        "trend": "any"
+      },
+      "confidence": 70
+    },
+    {
+      "name": "Bullish Engulfing",
+      "type": "reversal",
+      "signal": "BUY",
+      "rules": {
+        "candles": 2,
+        "pattern": "green candle engulfs previous red",
+        "trend": "downtrend"
+      },
+      "confidence": 88
+    },
+    {
+      "name": "Bearish Engulfing",
+      "type": "reversal",
+      "signal": "SELL",
+      "rules": {
+        "candles": 2,
+        "pattern": "red candle engulfs previous green",
+        "trend": "uptrend"
+      },
+      "confidence": 87
+    }
+  ],
+  "chartPatterns": [
+    {
+      "name": "Head and Shoulders",
+      "signal": "SELL",
+      "formation": "three peaks, middle highest",
+      "confidence": 86
+    },
+    {
+      "name": "Inverse Head and Shoulders",
+      "signal": "BUY",
+      "formation": "three troughs, middle lowest",
+      "confidence": 85
+    },
+    {
+      "name": "Ascending Triangle",
+      "signal": "BREAKOUT",
+      "formation": "flat resistance, rising support",
+      "confidence": 83
+    },
+    {
+      "name": "Descending Triangle",
+      "signal": "BREAKDOWN",
+      "formation": "flat support, falling resistance",
+      "confidence": 81
+    },
+    {
+      "name": "Cup and Handle",
+      "signal": "BUY",
+      "formation": "U-shaped base + small pullback",
+      "confidence": 84
+    }
+  ]
+}
