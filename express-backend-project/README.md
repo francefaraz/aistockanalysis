@@ -1,111 +1,184 @@
 # AI Stock Vision Backend
 
-Express.js backend API for AI-powered stock chart analysis.
+Complete backend API for analyzing candlestick charts from images.
 
-## Features
+## 🚀 Quick Start
 
-- Stock chart image analysis
-- Candlestick pattern detection
-- Trend analysis
-- Support/Resistance level identification
-- Trading decision recommendations
+### 1. Install Dependencies
 
-## Installation
-
-\`\`\`bash
+```bash
 npm install
-\`\`\`
+# or
+pnpm install
+```
 
-## Configuration
+### 2. Install Sharp (Image Processing)
 
-Copy `.env.example` to `.env` and configure your environment variables:
+**Option A: Using npm (Recommended)**
+```bash
+npm install sharp --ignore-scripts=false
+```
 
-\`\`\`bash
-cp .env.example .env
-\`\`\`
+**Option B: Using pnpm**
+```bash
+pnpm approve-builds sharp tesseract.js
+pnpm rebuild sharp
+```
 
-## Running the Server
+**Option C: Use PowerShell Script**
+```powershell
+.\install-sharp.ps1
+```
 
-Development mode (with auto-reload):
-\`\`\`bash
-npm run dev
-\`\`\`
+**Note**: If sharp installation fails, the app will still work using fallback mode (mock data).
 
-Production mode:
-\`\`\`bash
-npm start
-\`\`\`
+### 3. Start Server
 
-The server will start on `http://localhost:3000`
+```bash
+node server.js
+```
 
-## API Endpoints
+Server will run on `http://localhost:5001`
 
-### POST /api/analyze
-Analyze a stock chart image and get trading recommendations.
+## 📋 API Endpoints
 
-**Request Body:**
-\`\`\`json
+### POST `/api/analyze`
+Analyze a candlestick chart image.
+
+**Request:**
+```json
 {
-  "image": "base64_encoded_image_data",
-  "ticker": "AAPL",
+  "image": "data:image/png;base64,...",
+  "ticker": "BTC/USD",
   "timeframe": "1D"
 }
-\`\`\`
+```
 
 **Response:**
-\`\`\`json
+```json
 {
   "success": true,
-  "analysis": {
-    "ticker": "AAPL",
-    "timeframe": "1D",
-    "patterns": [],
-    "trends": {},
-    "levels": {},
-    "decision": {}
-  },
-  "timestamp": "2025-01-01T00:00:00.000Z"
+  "trend": "Uptrend",
+  "pattern": "Bullish Engulfing",
+  "supportResistance": "Support at 50000.00 (1.5% away)",
+  "signal": "BUY",
+  "suggestedTimeframe": "15-30 min",
+  "confidence": 85,
+  "analysis": { ... }
 }
-\`\`\`
+```
 
-### GET /api/history
-Get analysis history.
+### GET `/api/health`
+Health check endpoint.
 
-### POST /api/history
-Save analysis to history.
+### GET `/api/history`
+Get analysis history (placeholder).
 
-### GET /api/pricing
-Get pricing plans.
+### POST `/api/history`
+Save analysis to history (placeholder).
 
-### GET /api/contact
-Get contact information.
+## 🏗️ Architecture
 
-## Project Structure
+### Services
 
-\`\`\`
-├── server.js                          # Main application entry
-├── routes/
-│   └── analysis.route.js             # API route definitions
-├── controllers/
-│   └── analysis.controller.js        # Request handlers
-├── services/
-│   ├── imageProcessor.js             # Image processing logic
-│   ├── candlePattern.js              # Pattern detection
-│   ├── trendDetector.js              # Trend analysis
-│   ├── supportResistance.js          # S/R level detection
-│   └── decisionEngine.js             # Trading decision logic
-└── package.json
-\`\`\`
+1. **imageProcessor.js** - Image processing and candlestick extraction
+   - Sharp for image manipulation
+   - Tesseract OCR for price extraction
+   - Pixel analysis for candle detection
+   - Fallback mode when sharp unavailable
 
-## Next Steps
+2. **trendDetector.js** - Trend analysis
+   - EMA(9, 21, 50) calculations
+   - Slope via linear regression
+   - HH/HL/LH/LL pattern detection
 
-1. Implement actual image processing logic
-2. Add database integration for history
-3. Implement ML models for pattern detection
-4. Add authentication and rate limiting
-5. Set up proper error logging
-6. Add unit and integration tests
+3. **candlePattern.js** - Pattern detection
+   - 10 candlestick patterns (bullish & bearish)
+   - Pattern scoring and sorting
 
-## License
+4. **supportResistance.js** - S/R level detection
+   - Swing point detection
+   - Clustering algorithm
+   - Touch counting
 
-ISC
+5. **decisionEngine.js** - Trading decision generation
+   - Weighted combination of factors
+   - Rule-based logic
+   - Confidence calculation
+
+## 🔧 Configuration
+
+Create a `.env` file:
+
+```env
+PORT=5001
+NODE_ENV=development
+```
+
+## 🐛 Troubleshooting
+
+### Sharp Installation Issues
+
+If you see `sharp is not a function` or missing native binaries:
+
+1. **Try npm instead of pnpm:**
+   ```bash
+   npm install sharp --ignore-scripts=false
+   ```
+
+2. **Or use the PowerShell script:**
+   ```powershell
+   .\install-sharp.ps1
+   ```
+
+3. **The app will work without sharp** - it uses fallback mode with mock data
+
+### Port Already in Use
+
+Change port in `.env` or `server.js`:
+```javascript
+const PORT = process.env.PORT || 5002
+```
+
+## 📊 Features
+
+✅ Image processing with sharp
+✅ OCR price extraction with Tesseract
+✅ Candlestick pattern detection (10 patterns)
+✅ Trend analysis (EMA, slope, HH/HL)
+✅ Support/Resistance detection
+✅ Trading decision engine
+✅ Fallback mode (works without sharp)
+✅ Comprehensive error handling
+✅ Detailed logging
+
+## 🧪 Testing
+
+Test the health endpoint:
+```bash
+curl http://localhost:5001/api/health
+```
+
+Test analysis endpoint:
+```bash
+curl -X POST http://localhost:5001/api/analyze \
+  -H "Content-Type: application/json" \
+  -d '{"image": "data:image/png;base64,..."}'
+```
+
+## 📝 Notes
+
+- The app works in **fallback mode** if sharp isn't installed (uses mock candle data)
+- For real image analysis, sharp must be properly installed
+- OCR may fail on some images - app continues with normalized prices
+- Pattern detection requires clear, visible candles in the image
+
+## 🚀 Production
+
+For production deployment:
+
+1. Set `NODE_ENV=production`
+2. Use a process manager (PM2, etc.)
+3. Add rate limiting
+4. Add caching for identical images
+5. Set up worker queues for heavy processing

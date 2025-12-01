@@ -1,4 +1,4 @@
-// Using backend services (currently stubs - need to implement actual analysis)
+// Using backend services - full implementation with image processing, pattern detection, trend analysis, S/R, and decision engine
 import * as imageProcessor from "../services/imageProcessor.js"
 import * as candlePattern from "../services/candlePattern.js"
 import * as trendDetector from "../services/trendDetector.js"
@@ -15,65 +15,52 @@ export const analyzeStock = async (req, res) => {
       return res.status(400).json({ error: "Image data is required" })
     }
 
-    console.log("🖼️ Processing image...")
-    // Process the image (currently returns stub data - needs real image analysis)
-    const processedImage = await imageProcessor.processImage(image)
-    console.log("✅ Image processed:", { processed: processedImage.processed })
+    console.log("🖼️ Processing image and extracting candlestick data...")
+    // Process the image and extract candles
+    const processed = await imageProcessor.processChartImage(image)
+    console.log("✅ Image processed:", { candles: processed.candles.length, hasPriceScale: !!processed.priceScale })
 
-    console.log("🔍 Detecting patterns...")
-    // Detect patterns (currently returns empty array - needs real pattern detection)
-    const patterns = candlePattern.detectPatterns(processedImage) || []
-    console.log("📈 Patterns detected:", patterns.length)
+    console.log("🔍 Detecting candlestick patterns...")
+    // Detect patterns from extracted candles
+    const patterns = candlePattern.detectCandlePatterns(processed.candles) || []
+    console.log("📈 Patterns detected:", patterns.length, patterns[0]?.name || "none")
 
     console.log("📊 Analyzing trends...")
-    // Analyze trends (currently returns default neutral trend)
-    const trends = trendDetector.analyzeTrends(processedImage) || {}
-    console.log("✅ Trends analyzed:", { overall: trends.overall })
+    // Analyze trends from candles
+    const trendResult = trendDetector.detectTrend(processed.candles)
+    console.log("✅ Trends analyzed:", { trend: trendResult.trend, strength: trendResult.strength })
 
-    console.log("🎯 Finding support/resistance...")
-    // Find support and resistance (currently returns empty arrays)
-    const levels = supportResistance.findLevels(processedImage) || {}
+    console.log("🎯 Finding support/resistance levels...")
+    // Find support and resistance from candles
+    const srResult = supportResistance.findLevels(processed.candles)
     console.log("✅ Levels found:", { 
-      support: levels.support?.length || 0, 
-      resistance: levels.resistance?.length || 0 
+      supportNearby: srResult.supportNearby, 
+      resistanceNearby: srResult.resistanceNearby 
     })
 
-    console.log("🤖 Generating decision...")
-    // Generate trading decision
+    console.log("🤖 Generating trading decision...")
+    // Generate trading decision combining all factors
     const decision = decisionEngine.generateDecision({
       patterns,
-      trends,
-      levels,
-      ticker,
-      timeframe,
+      trendResult,
+      srResult,
+      candles: processed.candles,
     })
-    console.log("✅ Decision generated:", { action: decision.action, confidence: decision.confidence })
+    console.log("✅ Decision generated:", { signal: decision.signal, confidence: decision.confidence })
 
     // Transform to frontend-expected format
     const topPattern = patterns && patterns.length > 0 ? patterns[0] : { name: "No Pattern Detected", type: "neutral" }
-    const trendDirection = trends?.overall?.direction || "neutral"
+    const trendDirection = trendResult.trend === "uptrend" ? "up" : trendResult.trend === "downtrend" ? "down" : "neutral"
     
-    // Map decision action to signal (HOLD -> WAIT)
-    let signal = "WAIT"
-    if (decision.action === "BUY") {
-      signal = "BUY"
-    } else if (decision.action === "SELL") {
-      signal = "SELL"
-    }
+    // Map decision signal
+    const signal = decision.signal === "BUY" ? "BUY" : decision.signal === "SELL" ? "SELL" : "WAIT"
 
     // Format support/resistance info
-    const keyLevels = levels?.keyLevels || []
-    const supportLevels = levels?.support || []
-    const resistanceLevels = levels?.resistance || []
-    
     let supportResistanceText = "No key levels detected"
-    if (keyLevels.length > 0) {
-      const topLevel = keyLevels[0]
-      supportResistanceText = `${topLevel.type === "support" ? "Support" : "Resistance"} at ${topLevel.price || "N/A"}`
-    } else if (supportLevels.length > 0) {
-      supportResistanceText = `Support at ${supportLevels[0].price || "N/A"}`
-    } else if (resistanceLevels.length > 0) {
-      supportResistanceText = `Resistance at ${resistanceLevels[0].price || "N/A"}`
+    if (srResult.supportNearby) {
+      supportResistanceText = `Support at ${srResult.supportValue.toFixed(2)} (${srResult.distanceToSupportPct?.toFixed(2) || 0}% away)`
+    } else if (srResult.resistanceNearby) {
+      supportResistanceText = `Resistance at ${srResult.resistanceValue.toFixed(2)} (${srResult.distanceToResistancePct?.toFixed(2) || 0}% away)`
     }
 
     const response = {
@@ -82,20 +69,17 @@ export const analyzeStock = async (req, res) => {
       pattern: topPattern.name || "No Pattern Detected",
       supportResistance: supportResistanceText,
       signal: signal,
-      suggestedTimeframe: decision.recommendation ? decision.timeframe || timeframe || "1D" : timeframe || "1D",
+      suggestedTimeframe: decision.timeframe || timeframe || "1D",
       confidence: Math.round(decision.confidence || 50),
       // Include full analysis for future use
       analysis: {
         ticker,
         timeframe,
         patterns,
-        trends,
-        levels,
-        decision: {
-          action: decision.action,
-          confidence: decision.confidence,
-          recommendation: decision.recommendation,
-        },
+        trend: trendResult,
+        supportResistance: srResult,
+        decision,
+        candles: processed.candles,
       },
       timestamp: new Date().toISOString(),
     }

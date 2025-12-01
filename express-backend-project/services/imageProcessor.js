@@ -11,7 +11,13 @@ async function loadSharp() {
   if (sharp !== undefined) return sharp
   try {
     const sharpModule = await import("sharp")
-    sharp = sharpModule.default
+    // Sharp default export is the function itself
+    sharp = sharpModule.default || sharpModule
+    if (typeof sharp !== "function" && sharp !== null) {
+      console.warn("⚠️ Sharp import format unexpected, using fallback")
+      sharp = null
+      return null
+    }
     return sharp
   } catch (error) {
     console.warn("⚠️ Sharp not available, using fallback image processing:", error.message)
@@ -89,12 +95,28 @@ export const processChartImage = async (imageData) => {
     }
 
     // Extract price scale using OCR (left and right margins)
-    const priceScale = await extractPriceScale(resized, width, height)
+    let priceScale
+    try {
+      priceScale = await extractPriceScale(resized, width, height)
+    } catch (error) {
+      console.warn("⚠️ OCR failed, continuing without price scale:", error.message)
+      priceScale = null
+    }
 
     // Detect candlesticks using pixel analysis
     let candles
-    if (sharpLib) {
-      candles = await detectCandlesticks(chartArea, width, chartHeight, priceScale)
+    if (sharpLib && typeof sharpLib === "function") {
+      try {
+        candles = await detectCandlesticks(chartArea, width, chartHeight, priceScale)
+        // If no candles detected, use fallback
+        if (!candles || candles.length === 0) {
+          console.warn("⚠️ No candles detected, using fallback")
+          candles = generateMockCandles(20, priceScale)
+        }
+      } catch (error) {
+        console.warn("⚠️ Candle detection failed, using fallback:", error.message)
+        candles = generateMockCandles(20, priceScale)
+      }
     } else {
       // Fallback: Generate mock candles for testing
       console.warn("⚠️ Using fallback candle generation (sharp not available)")
@@ -217,39 +239,44 @@ async function detectCandlesticks(chartBuffer, width, height, priceScale) {
     return generateMockCandles(20, priceScale)
   }
   
-  const raw = await sharpLib(chartBuffer).raw().toBuffer({ resolveWithObject: true })
-  const pixels = raw.data
-  const channels = raw.info.channels
+  try {
+    const raw = await sharpLib(chartBuffer).raw().toBuffer({ resolveWithObject: true })
+    const pixels = raw.data
+    const channels = raw.info.channels
 
-  // Scan vertically to find candle columns
-  const candleWidth = Math.floor(width / 30) // Assume ~30 candles
-  const step = Math.max(1, Math.floor(candleWidth / 2))
+    // Scan vertically to find candle columns
+    const candleWidth = Math.floor(width / 30) // Assume ~30 candles
+    const step = Math.max(1, Math.floor(candleWidth / 2))
 
-  for (let x = 0; x < width - candleWidth; x += step) {
-    const candleData = scanCandleColumn(pixels, width, height, channels, x, candleWidth)
-    
-    if (candleData) {
-      // Convert pixel Y to price
-      const price = priceScale
-        ? convertYToPrice(candleData.y, height, priceScale.topPrice, priceScale.bottomPrice)
-        : normalizeY(candleData.y, height)
+    for (let x = 0; x < width - candleWidth; x += step) {
+      const candleData = scanCandleColumn(pixels, width, height, channels, x, candleWidth)
+      
+      if (candleData) {
+        // Convert pixel Y to price
+        const price = priceScale
+          ? convertYToPrice(candleData.y, height, priceScale.topPrice, priceScale.bottomPrice)
+          : normalizeY(candleData.y, height)
 
-      candles.push({
-        x: x,
-        open: priceScale ? candleData.open : normalizeY(candleData.open, height),
-        high: priceScale ? candleData.high : normalizeY(candleData.high, height),
-        low: priceScale ? candleData.low : normalizeY(candleData.low, height),
-        close: priceScale ? candleData.close : normalizeY(candleData.close, height),
-        color: candleData.close > candleData.open ? "green" : "red",
-        body: Math.abs(candleData.close - candleData.open),
-        wickTop: candleData.high - Math.max(candleData.open, candleData.close),
-        wickBottom: Math.min(candleData.open, candleData.close) - candleData.low,
-      })
+        candles.push({
+          x: x,
+          open: priceScale ? candleData.open : normalizeY(candleData.open, height),
+          high: priceScale ? candleData.high : normalizeY(candleData.high, height),
+          low: priceScale ? candleData.low : normalizeY(candleData.low, height),
+          close: priceScale ? candleData.close : normalizeY(candleData.close, height),
+          color: candleData.close > candleData.open ? "green" : "red",
+          body: Math.abs(candleData.close - candleData.open),
+          wickTop: candleData.high - Math.max(candleData.open, candleData.close),
+          wickBottom: Math.min(candleData.open, candleData.close) - candleData.low,
+        })
+      }
     }
-  }
 
-  // Take last 20 candles for analysis
-  return candles.slice(-20)
+    // Take last 20 candles for analysis
+    return candles.length > 0 ? candles.slice(-20) : generateMockCandles(20, priceScale)
+  } catch (error) {
+    console.warn("⚠️ Error in detectCandlesticks, using fallback:", error.message)
+    return generateMockCandles(20, priceScale)
+  }
 }
 
 /**

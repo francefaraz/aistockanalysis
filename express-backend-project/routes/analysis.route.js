@@ -18,6 +18,9 @@ router.post("/analyze", async (req, res, next) => {
   }
 })
 
+// Health check
+router.get("/health", (req, res) => res.json({ ok: true }))
+
 // History endpoints
 router.get("/history", analysisController.getHistory)
 router.post("/history", analysisController.saveHistory)
